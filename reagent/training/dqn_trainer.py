@@ -111,8 +111,11 @@ class DQNTrainer(DQNTrainerBaseLightning):
 
         # Batch constrained q-learning
         self.bcq = bcq is not None
-        if self.bcq:
-            assert bcq is not None
+        if bcq is not None:
+            if imitator is None:
+                raise ValueError("BCQ requires a behavior-policy imitator.")
+            if not self.maxq_learning:
+                raise ValueError("BCQ requires maxq_learning=True.")
             self.bcq_drop_threshold = bcq.drop_threshold
             self.bcq_imitator = imitator
 
@@ -212,7 +215,9 @@ class DQNTrainer(DQNTrainerBaseLightning):
                     batch.next_state,
                     self.bcq_drop_threshold,
                 )
-                possible_next_actions_mask *= action_on_policy
+                possible_next_actions_mask = (
+                    possible_next_actions_mask * action_on_policy
+                )
             next_q_values, max_q_action_idxs = self.get_max_q_values_with_target(
                 all_next_q_values,
                 all_next_q_values_target,
@@ -264,36 +269,35 @@ class DQNTrainer(DQNTrainerBaseLightning):
         yield td_loss
         td_loss = td_loss.detach()
 
-        # Get Q-values of next states, used in computing cpe
-        all_next_action_scores = self.q_network(training_batch.next_state).detach()
         logged_action_idxs = torch.argmax(training_batch.action, dim=1, keepdim=True)
 
-        yield from self._calculate_cpes(
-            training_batch,
-            training_batch.state,
-            training_batch.next_state,
-            self.all_action_scores,
-            all_next_action_scores,
-            logged_action_idxs,
-            discount_tensor,
-            not_done_mask,
+        if self.calc_cpe_in_training:
+            with torch.no_grad():
+                all_next_action_scores = self.q_network(training_batch.next_state)
+            yield from self._calculate_cpes(
+                training_batch,
+                training_batch.state,
+                training_batch.next_state,
+                self.all_action_scores,
+                all_next_action_scores,
+                logged_action_idxs,
+                discount_tensor,
+                not_done_mask,
+            )
+
+        possible_actions_mask = (
+            training_batch.possible_actions_mask
+            if self.maxq_learning
+            else training_batch.action
         )
-
-        if self.maxq_learning:
-            possible_actions_mask = training_batch.possible_actions_mask
-
         if self.bcq:
             action_on_policy = get_valid_actions_from_imitator(
                 self.bcq_imitator, training_batch.state, self.bcq_drop_threshold
             )
-            possible_actions_mask *= action_on_policy
+            possible_actions_mask = possible_actions_mask * action_on_policy
 
-        # Do we ever use model_action_idxs computed below?
         model_action_idxs = self.get_max_q_values(
-            self.all_action_scores,
-            # pyre-fixme[61]: `possible_actions_mask` is undefined, or not always
-            #  defined.
-            possible_actions_mask if self.maxq_learning else training_batch.action,
+            self.all_action_scores, possible_actions_mask
         )[1]
 
         self._log_dqn(
@@ -367,7 +371,7 @@ class DQNTrainer(DQNTrainerBaseLightning):
             batch_idx: an integer batch index.
 
         Returns:
-            An EvaluationDataPage object with evaluation results.
+            An EvaluationDataPage with CPE results when CPE is enabled.
         """
         if isinstance(batch, dict):
             batch = rlt.DiscreteDqnInput.from_dict(batch)
@@ -376,4 +380,6 @@ class DQNTrainer(DQNTrainerBaseLightning):
         td_loss = self.compute_td_loss(batch, rewards, discount_tensor)
         # Show eval_td_loss in a tensorboard graph
         self.log("eval_td_loss", td_loss, batch_size=batch.batch_size())
-        return super().validation_step(batch, batch_idx)
+        if self.calc_cpe_in_training:
+            return super().validation_step(batch, batch_idx)
+        return None

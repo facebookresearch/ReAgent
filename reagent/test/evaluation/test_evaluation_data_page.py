@@ -86,6 +86,19 @@ class FakeSeq2SlateTransformerNet(nn.Module):
 
 
 class TestEvaluationDataPage(unittest.TestCase):
+    def test_compute_values_for_mdps_discounts_each_metric(self) -> None:
+        rewards = torch.tensor([[1.0, 10.0], [2.0, 20.0], [3.0, 30.0]])
+        mdp_ids = torch.tensor([[0], [0], [1]])
+        sequence_numbers = torch.tensor([[1], [3], [1]])
+
+        values = EvaluationDataPage.compute_values_for_mdps(
+            rewards, mdp_ids, sequence_numbers, gamma=0.5
+        )
+
+        torch.testing.assert_close(
+            values, torch.tensor([[1.5, 15.0], [2.0, 20.0], [3.0, 30.0]])
+        )
+
     def test_seq2slate_eval_data_page(self) -> None:
         """
         Create 3 slate ranking logs and evaluate using Direct Method, Inverse

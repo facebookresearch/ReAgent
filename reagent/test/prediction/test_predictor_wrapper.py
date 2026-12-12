@@ -418,10 +418,10 @@ class TestPredictorWrapper(unittest.TestCase):
         ids = range(1, 5)
         state_normalization_parameters = {i: _cont_norm() for i in ids}
         state_preprocessor = Preprocessor(state_normalization_parameters, False)
-        action_dim = 2
+        action_dim = 3
         model = models.FullyConnectedDQN(
             state_dim=len(state_normalization_parameters),
-            action_dim=action_dim,
+            action_dim=2 * action_dim,
             sizes=[16],
             activations=["relu"],
         )
@@ -433,16 +433,17 @@ class TestPredictorWrapper(unittest.TestCase):
         model_with_preprocessor = DiscreteDqnWithPreprocessor(
             model, state_preprocessor, state_feature_config
         )
-        action_names = ["L", "R"]
+        action_names = ["L", "R", "C"]
         wrapper = BanditRewardNetPredictorWrapper(
             model_with_preprocessor, action_names, state_feature_config
         )
         input_prototype = model_with_preprocessor.input_prototype()[0]
         reward_predictions, mask = wrapper(input_prototype)
-        self.assertEqual(reward_predictions.shape, (1, 2))
+        self.assertEqual(reward_predictions.shape, (1, action_dim))
+        torch.testing.assert_close(mask, torch.ones_like(mask))
 
         state_with_presence = input_prototype.float_features_with_presence
         expected_output = model(
             rlt.FeatureData(state_preprocessor(*state_with_presence))
         )
-        self.assertTrue((expected_output == reward_predictions).all())
+        torch.testing.assert_close(reward_predictions, expected_output[:, :action_dim])

@@ -46,7 +46,7 @@ class DiscreteDQN(DiscreteDQNBase):
             f"DiscreteDQNModel needs at least 2 actions. Got {self.action_names}."
         )
         if self.trainer_param.minibatch_size % 8 != 0:
-            logger.warn(
+            logger.warning(
                 f"minibatch size ({self.trainer_param.minibatch_size}) "
                 "should be divisible by 8 for performance reasons!"
             )
@@ -66,6 +66,12 @@ class DiscreteDQN(DiscreteDQNBase):
         # pyre-fixme[11]: Annotation `RewardOptions` is not defined as a type.
         reward_options: Optional[RewardOptions] = None,
     ) -> DQNTrainer:
+        if self.trainer_param.bcq is not None:
+            raise ValueError(
+                "BCQ requires an imitator, which DiscreteDQN cannot configure. "
+                "Use DQNTrainer with an explicit imitator for BCQ."
+            )
+
         net_builder = self.net_builder.value
         q_network = net_builder.build_q_network(
             self.state_feature_config,

@@ -455,9 +455,7 @@ class DQNTrainerBaseLightning(DQNTrainerMixin, RLTrainerMixin, ReAgentLightningM
         """Aggregates EvaluationDataPage objects.
 
         Combines a list of EvaluationDataPage objects obtained as a result
-        of calling the validation_step method into a single object. Switches
-        to CPU to avoid running out of memory on GPU as this operation can be
-        memory intensive.
+        of calling the validation_step method into a single object on CPU.
 
         Args:
             validation_step_outputs: a list of EvaluationDataPage objects
@@ -466,8 +464,6 @@ class DQNTrainerBaseLightning(DQNTrainerMixin, RLTrainerMixin, ReAgentLightningM
             An EvaluationDataPage object containing concatenated data from
             the input list of objects.
         """
-        was_on_gpu = self.on_gpu
-        self.cpu()
         eval_data = None
         for edp in validation_step_outputs:
             if eval_data is None:
@@ -478,8 +474,6 @@ class DQNTrainerBaseLightning(DQNTrainerMixin, RLTrainerMixin, ReAgentLightningM
             eval_data = eval_data.sort()
             eval_data = eval_data.compute_values(self.gamma)
             eval_data.validate()
-        if was_on_gpu:
-            self.cuda()
         return eval_data
 
     def validation_step(self, batch, batch_idx):

@@ -3,6 +3,7 @@
 
 
 import unittest
+from collections.abc import Callable
 
 import torch
 from reagent.core.parameters import EvaluationParameters, RLParameters
@@ -10,7 +11,7 @@ from reagent.core.types import DiscreteDqnInput, ExtraData, FeatureData
 from reagent.evaluation.evaluation_data_page import EvaluationDataPage
 from reagent.evaluation.evaluator import get_metrics_to_score
 from reagent.models.dqn import FullyConnectedDQN
-from reagent.training.dqn_trainer import DQNTrainer
+from reagent.training.dqn_trainer import BCQConfig, DQNTrainer
 from reagent.training.parameters import DQNTrainerParameters
 from reagent.workflow.types import RewardOptions
 
@@ -56,7 +57,10 @@ class TestDQN(unittest.TestCase):
         self.q_network_cpe_target = self.q_network_cpe.get_target_network()
 
     def _construct_trainer(
-        self, new_params: DQNTrainerParameters | None = None, no_cpe: bool = False
+        self,
+        new_params: DQNTrainerParameters | None = None,
+        no_cpe: bool = False,
+        imitator: Callable[[torch.Tensor], list[list[float]]] | None = None,
     ) -> DQNTrainer:
         reward_network = self.reward_network
         q_network_cpe = self.q_network_cpe
@@ -78,6 +82,7 @@ class TestDQN(unittest.TestCase):
             q_network_cpe_target=q_network_cpe_target,
             metrics_to_score=self.metrics_to_score,
             evaluation=evaluation,
+            imitator=imitator,
             **params.asdict(),
         )
 
@@ -100,6 +105,25 @@ class TestDQN(unittest.TestCase):
                 )
             ).all()
         )
+
+    def test_bcq_preserves_batch_action_masks(self) -> None:
+        params = DQNTrainerParameters(
+            # pyrefly: ignore [unexpected-keyword]
+            actions=["1", "2"],
+            # pyrefly: ignore [unexpected-keyword]
+            bcq=BCQConfig(),
+        )
+
+        def imitator(features: torch.Tensor) -> list[list[float]]:
+            return [[1.0, 0.0]] * features.size(0)
+
+        trainer = self._construct_trainer(params, no_cpe=True, imitator=imitator)
+        batch = DiscreteDqnInput.input_prototype(state_dim=self.state_dim)
+        original_mask = torch.ones(batch.batch_size(), trainer.num_actions)
+
+        self.assertEqual(len(list(trainer.train_step_gen(batch, batch_idx=0))), 2)
+        torch.testing.assert_close(batch.possible_actions_mask, original_mask)
+        torch.testing.assert_close(batch.possible_next_actions_mask, original_mask)
 
     def test_train_step_gen(self) -> None:
         # mock training batch
@@ -364,6 +388,11 @@ class TestDQN(unittest.TestCase):
         trainer = self._construct_trainer()
         data_page = trainer.validation_step(batch=inp, batch_idx=1)
         self.assertTrue(isinstance(data_page, EvaluationDataPage))
+
+    def test_validation_step_without_cpe(self) -> None:
+        trainer = self._construct_trainer(no_cpe=True)
+        batch = DiscreteDqnInput.input_prototype(state_dim=self.state_dim)
+        self.assertIsNone(trainer.validation_step(batch, batch_idx=0))
 
     def test__dense_to_action_dict(self) -> None:
         trainer = self._construct_trainer()
