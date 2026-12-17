@@ -322,6 +322,11 @@ class DQNTrainer(DQNTrainerBaseLightning):
             model_action_idxs=model_action_idxs,
         )
         model_values = self._dense_to_action_dict(self.all_action_scores.mean(dim=0))
+        # Q for an action is only trained where it is possible, so average over those states only
+        mask = training_batch.possible_actions_mask.float()
+        model_values_masked = self._dense_to_action_dict(
+            (self.all_action_scores * mask).sum(dim=0) / mask.sum(dim=0).clamp(min=1)
+        )
         action_histogram = self._dense_to_action_dict(
             training_batch.action.float().mean(dim=0)
         )
@@ -345,6 +350,7 @@ class DQNTrainer(DQNTrainerBaseLightning):
                     "logged_propensities": logged_propensities,
                     "logged_rewards": rewards.mean(),
                     "model_values": model_values,
+                    "model_values_masked": model_values_masked,
                     "model_action_idxs": model_action_idxs,
                 },
                 step=self.all_batches_processed,

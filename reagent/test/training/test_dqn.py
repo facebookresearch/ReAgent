@@ -4,6 +4,7 @@
 
 import unittest
 from collections.abc import Callable
+from unittest.mock import MagicMock, patch, PropertyMock
 
 import torch
 from reagent.core.parameters import EvaluationParameters, RLParameters
@@ -403,3 +404,28 @@ class TestDQN(unittest.TestCase):
         for i, a in enumerate(self.params.actions):
             self.assertTrue(a in retval)
             self.assertTrue(torch.isclose(retval[a], dense[i]))
+
+    def test_log_dqn_model_values_masked(self) -> None:
+        trainer = self._construct_trainer()
+        trainer.all_action_scores = torch.tensor(
+            [[1.0, 100.0], [3.0, 5.0], [5.0, 100.0]]
+        )
+        batch = DiscreteDqnInput.input_prototype(
+            action_dim=self.action_dim, batch_size=3, state_dim=self.state_dim
+        )
+        batch.possible_actions_mask = torch.tensor([[1, 0], [1, 1], [1, 0]])
+        logger = MagicMock()
+        with patch.object(
+            DQNTrainer, "logger", new_callable=PropertyMock, return_value=logger
+        ):
+            trainer._log_dqn(
+                torch.tensor(0.0),
+                torch.zeros(3, 1, dtype=torch.long),
+                batch,
+                torch.zeros(3, 1),
+                torch.zeros(3, 1, dtype=torch.long),
+            )
+        metrics = logger.log_metrics.call_args.args[0]
+        self.assertAlmostEqual(metrics["model_values_masked"]["1"].item(), 3.0)
+        self.assertAlmostEqual(metrics["model_values_masked"]["2"].item(), 5.0)
+        self.assertAlmostEqual(metrics["model_values"]["2"].item(), 205.0 / 3, places=4)
