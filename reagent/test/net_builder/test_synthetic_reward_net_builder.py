@@ -295,6 +295,7 @@ class TestSyntheticRewardNetBuilder(unittest.TestCase):
                 predictor_output = predictor_output[1][2]
             npt.assert_array_almost_equal(predictor_output, export_output[i], decimal=4)
             npt.assert_almost_equal(
+                # pyrefly: ignore [unsupported-operation]
                 torch.sum(predictor_output[-input.valid_step[i] :]),
                 output[i],
                 decimal=4,
