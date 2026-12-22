@@ -45,7 +45,7 @@ class CpeEstimateSet(NamedTuple):
         self.check_estimates_exist()
 
         logger.info(
-            "Reward Inverse Propensity Score : normalized {0:.3f} +/- {0:.3f} raw {1:.3f} +/- {1:.3f}".format(
+            "Reward Inverse Propensity Score : normalized {0:.3f} +/- {1:.3f} raw {2:.3f} +/- {3:.3f}".format(
                 self.inverse_propensity.normalized,
                 self.inverse_propensity.normalized_std_error,
                 self.inverse_propensity.raw,
@@ -54,7 +54,7 @@ class CpeEstimateSet(NamedTuple):
         )
 
         logger.info(
-            "Reward Direct Method : normalized {0:.3f} +/- {0:.3f} raw {1:.3f} +/- {1:.3f}".format(
+            "Reward Direct Method : normalized {0:.3f} +/- {1:.3f} raw {2:.3f} +/- {3:.3f}".format(
                 self.direct_method.normalized,
                 self.direct_method.normalized_std_error,
                 self.direct_method.raw,
@@ -63,7 +63,7 @@ class CpeEstimateSet(NamedTuple):
         )
 
         logger.info(
-            "Reward Doubly Robust P.E. : normalized {0:.3f} +/- {0:.3f} raw {1:.3f} +/- {1:.3f}".format(
+            "Reward Doubly Robust P.E. : normalized {0:.3f} +/- {1:.3f} raw {2:.3f} +/- {3:.3f}".format(
                 self.doubly_robust.normalized,
                 self.doubly_robust.normalized_std_error,
                 self.doubly_robust.raw,
@@ -72,7 +72,7 @@ class CpeEstimateSet(NamedTuple):
         )
 
         logger.info(
-            "Value Weighted Doubly Robust P.E. : normalized {0:.3f} +/- {0:.3f} raw {1:.3f} +/- {1:.3f}".format(
+            "Value Weighted Doubly Robust P.E. : normalized {0:.3f} +/- {1:.3f} raw {2:.3f} +/- {3:.3f}".format(
                 self.weighted_doubly_robust.normalized,
                 self.weighted_doubly_robust.normalized_std_error,
                 self.weighted_doubly_robust.raw,
@@ -80,7 +80,7 @@ class CpeEstimateSet(NamedTuple):
             )
         )
         logger.info(
-            "Value Sequential Doubly Robust P.E. : normalized {0:.3f} +/- {0:.3f} raw {1:.3f} +/- {1:.3f}".format(
+            "Value Sequential Doubly Robust P.E. : normalized {0:.3f} +/- {1:.3f} raw {2:.3f} +/- {3:.3f}".format(
                 self.sequential_doubly_robust.normalized,
                 self.sequential_doubly_robust.normalized_std_error,
                 self.sequential_doubly_robust.raw,
@@ -88,7 +88,7 @@ class CpeEstimateSet(NamedTuple):
             )
         )
         logger.info(
-            "Value Magic Doubly Robust P.E. : normalized {0:.3f} +/- {0:.3f} raw {1:.3f} +/- {1:.3f}".format(
+            "Value Magic Doubly Robust P.E. : normalized {0:.3f} +/- {1:.3f} raw {2:.3f} +/- {3:.3f}".format(
                 self.magic.normalized,
                 self.magic.normalized_std_error,
                 self.magic.raw,
