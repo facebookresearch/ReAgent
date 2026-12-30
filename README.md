@@ -15,34 +15,39 @@ The platform was once named "Horizon" but we have adopted the name "ReAgent" rec
 ### Algorithms Supported
 
 Classic Off-Policy algorithms:
-- Discrete-Action [DQN](https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf)
-- Parametric-Action DQN
-- [Double DQN](https://arxiv.org/abs/1509.06461), [Dueling DQN](https://arxiv.org/abs/1511.06581), [Dueling Double DQN](https://arxiv.org/abs/1710.02298)
-- Distributional RL: [C51](https://arxiv.org/abs/1707.06887) and [QR-DQN](https://arxiv.org/abs/1710.10044)
-- [Twin Delayed DDPG](https://arxiv.org/abs/1802.09477) (TD3)
-- [Soft Actor-Critic](https://arxiv.org/abs/1801.01290) (SAC)
-- [Critic Regularized Regression](https://arxiv.org/abs/2006.15134) (CRR)
-- [Proximal Policy Optimization Algorithms](https://arxiv.org/abs/1707.06347) (PPO)
+
+- Discrete-Action [DQN](reagent/training/dqn_trainer.py) ([paper](https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf))
+- [Parametric-Action DQN](reagent/training/parametric_dqn_trainer.py)
+- [Double DQN](reagent/training/dqn_trainer_base.py) ([paper](https://arxiv.org/abs/1509.06461)), [Dueling DQN](reagent/models/dueling_q_network.py) ([paper](https://arxiv.org/abs/1511.06581)), [Dueling Double DQN](reagent/models/dueling_q_network.py) ([paper](https://arxiv.org/abs/1710.02298))
+- Distributional RL: [C51](reagent/training/c51_trainer.py) ([paper](https://arxiv.org/abs/1707.06887)) and [QR-DQN](reagent/training/qrdqn_trainer.py) ([paper](https://arxiv.org/abs/1710.10044))
+- [Twin Delayed DDPG](reagent/training/td3_trainer.py) ([paper](https://arxiv.org/abs/1802.09477)) (TD3)
+- [Soft Actor-Critic](reagent/training/sac_trainer.py) ([paper](https://arxiv.org/abs/1801.01290)) (SAC)
+- [Critic Regularized Regression](reagent/training/discrete_crr_trainer.py) ([paper](https://arxiv.org/abs/2006.15134)) (CRR)
+- [Proximal Policy Optimization Algorithms](reagent/training/ppo_trainer.py) ([paper](https://arxiv.org/abs/1707.06347)) (PPO)
 
 RL for recommender systems:
-- [Seq2Slate](https://arxiv.org/abs/1810.02019)
-- [SlateQ](https://arxiv.org/abs/1905.12767)
+
+- [Seq2Slate](reagent/training/ranking/seq2slate_trainer.py) ([paper](https://arxiv.org/abs/1810.02019))
+- [SlateQ](reagent/training/slate_q_trainer.py) ([paper](https://arxiv.org/abs/1905.12767))
 
 Counterfactual Evaluation:
-- [Doubly Robust](https://arxiv.org/abs/1612.01205) (for bandits)
-- [Doubly Robust](https://arxiv.org/abs/1511.03722) (for sequential decisions)
-- [MAGIC](https://arxiv.org/abs/1604.00923)
+
+- [Doubly Robust](reagent/ope/estimators/contextual_bandits_estimators.py) ([paper](https://arxiv.org/abs/1612.01205)) (for bandits)
+- [Doubly Robust](reagent/ope/estimators/sequential_estimators.py) ([paper](https://arxiv.org/abs/1511.03722)) (for sequential decisions)
+- [MAGIC](reagent/ope/estimators/sequential_estimators.py) ([paper](https://arxiv.org/abs/1604.00923))
 
 Multi-Arm and Contextual Bandits:
-- [UCB1](https://www.cs.bham.ac.uk/internal/courses/robotics/lectures/ucb1.pdf)
-- [MetricUCB](https://arxiv.org/abs/0809.4882)
-- [Thompson Sampling](https://web.stanford.edu/~bvr/pubs/TS_Tutorial.pdf)
-- [LinUCB](https://arxiv.org/abs/1003.0146)
+
+- [UCB1](reagent/mab/ucb.py) ([paper](https://www.cs.bham.ac.uk/internal/courses/robotics/lectures/ucb1.pdf))
+- [MetricUCB](reagent/mab/ucb.py) ([paper](https://arxiv.org/abs/0809.4882))
+- [Thompson Sampling](reagent/mab/thompson_sampling.py) ([tutorial](https://web.stanford.edu/~bvr/pubs/TS_Tutorial.pdf))
+- [LinUCB](reagent/training/cb/linucb_trainer.py) ([paper](https://arxiv.org/abs/1003.0146))
 
 
 Others:
-- [Cross-Entropy Method](http://web.mit.edu/6.454/www/www_fall_2003/gew/CEtutorial.pdf)
-- [Synthetic Return for Credit Assignment](https://arxiv.org/abs/2102.12425)
+
+- [Cross-Entropy Method](reagent/training/cem_trainer.py) ([tutorial](http://web.mit.edu/6.454/www/www_fall_2003/gew/CEtutorial.pdf))
+- [Synthetic Return for Credit Assignment](reagent/model_managers/model_based/synthetic_reward.py) ([paper](https://arxiv.org/abs/2102.12425))
 
 
 ### Installation
