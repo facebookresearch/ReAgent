@@ -630,6 +630,15 @@ class EvaluationDataPage(rlt.TensorDataClass):
         assert self.model_metrics is not None, "metrics must not be none"
         assert self.model_metrics_values is not None, "metrics must not be none"
 
+        # The doubly robust estimator compares logged_rewards with
+        # model_rewards_for_logged_action, so use the metric's prediction for
+        # the logged action when the page has one.
+        model_rewards_for_logged_action = self.model_rewards_for_logged_action
+        if self.model_metrics_for_logged_action is not None:
+            model_rewards_for_logged_action = self.model_metrics_for_logged_action[
+                :, i : i + 1
+            ]
+
         return self._replace(
             logged_rewards=self.logged_metrics[:, i : i + 1],
             # pyre-fixme[16]: `Optional` has no attribute `__getitem__`.
@@ -637,6 +646,7 @@ class EvaluationDataPage(rlt.TensorDataClass):
             model_rewards=self.model_metrics[
                 :, i * num_actions : (i + 1) * num_actions
             ],
+            model_rewards_for_logged_action=model_rewards_for_logged_action,
             model_values=self.model_metrics_values[
                 :, i * num_actions : (i + 1) * num_actions
             ],

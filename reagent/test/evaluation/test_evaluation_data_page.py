@@ -99,6 +99,57 @@ class TestEvaluationDataPage(unittest.TestCase):
             values, torch.tensor([[1.5, 15.0], [2.0, 20.0], [3.0, 30.0]])
         )
 
+    def test_set_metric_as_reward_uses_metric_for_logged_action(self) -> None:
+        # Two samples and two actions: sample 0 logged action 0 and sample 1
+        # logged action 1. As in create_from_tensors_dqn, model_metrics holds
+        # metric 0 for each action, then metric 1 for each action.
+        model_metrics = torch.tensor(
+            [[11.0, 12.0, 110.0, 120.0], [21.0, 22.0, 210.0, 220.0]]
+        )
+        edp = EvaluationDataPage(
+            mdp_id=torch.tensor([[0], [1]]),
+            sequence_number=torch.tensor([[0], [0]]),
+            logged_propensities=torch.tensor([[0.5], [0.25]]),
+            logged_rewards=torch.tensor([[1.0], [2.0]]),
+            action_mask=torch.tensor([[1.0, 0.0], [0.0, 1.0]]),
+            model_propensities=torch.tensor([[0.6, 0.4], [0.3, 0.7]]),
+            model_rewards=torch.tensor([[0.9, 0.1], [0.2, 1.8]]),
+            model_rewards_for_logged_action=torch.tensor([[0.9], [1.8]]),
+            model_values=torch.tensor([[5.0, 6.0], [7.0, 8.0]]),
+            logged_values=torch.tensor([[1.0], [2.0]]),
+            logged_metrics=torch.tensor([[10.0, 100.0], [20.0, 200.0]]),
+            logged_metrics_values=torch.tensor([[10.0, 100.0], [20.0, 200.0]]),
+            model_metrics=model_metrics,
+            model_metrics_for_logged_action=torch.tensor(
+                [[11.0, 110.0], [22.0, 220.0]]
+            ),
+            model_metrics_values=torch.tensor(
+                [[51.0, 52.0, 510.0, 520.0], [71.0, 72.0, 710.0, 720.0]]
+            ),
+        )
+
+        for i, expected in enumerate(([[11.0], [22.0]], [[110.0], [220.0]])):
+            metric_edp = edp.set_metric_as_reward(i, num_actions=2)
+            torch.testing.assert_close(
+                metric_edp.model_rewards, model_metrics[:, 2 * i : 2 * i + 2]
+            )
+            torch.testing.assert_close(
+                metric_edp.model_rewards_for_logged_action, torch.tensor(expected)
+            )
+        # The original page keeps the reward model's prediction.
+        torch.testing.assert_close(
+            edp.model_rewards_for_logged_action, torch.tensor([[0.9], [1.8]])
+        )
+
+        # Pages without per-metric predictions for the logged action (parametric
+        # DQN does not fill them) keep model_rewards_for_logged_action as before.
+        metric_edp = edp._replace(
+            model_metrics_for_logged_action=None
+        ).set_metric_as_reward(0, num_actions=2)
+        torch.testing.assert_close(
+            metric_edp.model_rewards_for_logged_action, torch.tensor([[0.9], [1.8]])
+        )
+
     def test_seq2slate_eval_data_page(self) -> None:
         """
         Create 3 slate ranking logs and evaluate using Direct Method, Inverse
